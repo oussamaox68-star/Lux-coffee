@@ -1,12 +1,11 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { LayoutDashboard, Package, Calendar, LogOut, DollarSign, ShoppingCart, Coffee } from 'lucide-react'
+import { LayoutDashboard, Package, Calendar, LogOut, DollarSign, ShoppingCart, Coffee, ShoppingBag } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { useAdminAuth } from '@/contexts/AdminAuthContext'
 
 const stats = [
   { title: 'Total Revenue', value: '$45,231', change: '+20.1%', icon: DollarSign },
@@ -29,17 +28,22 @@ const recentReservations = [
 ]
 
 export default function AdminDashboard() {
-  const { isAuthenticated, logout } = useAdminAuth()
   const router = useRouter()
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      router.push('/admin/login')
+    const checkAuth = () => {
+      const authCookie = document.cookie.includes('admin_auth=true')
+      setIsAuthenticated(authCookie)
+      if (!authCookie) {
+        router.push('/admin/login')
+      }
     }
-  }, [isAuthenticated, router])
+    checkAuth()
+  }, [router])
 
   const handleLogout = () => {
-    logout()
+    document.cookie = 'admin_auth=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT'
     router.push('/admin/login')
   }
 
@@ -78,6 +82,10 @@ export default function AdminDashboard() {
             <Link href="/admin/products" className="flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-400 hover:bg-gold-500/10 hover:text-gold-400 transition-colors">
               <Package className="h-5 w-5" />
               <span>Products</span>
+            </Link>
+            <Link href="/admin/orders" className="flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-400 hover:bg-gold-500/10 hover:text-gold-400 transition-colors">
+              <ShoppingBag className="h-5 w-5" />
+              <span>Orders</span>
             </Link>
             <Link href="/admin/reservations" className="flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-400 hover:bg-gold-500/10 hover:text-gold-400 transition-colors">
               <Calendar className="h-5 w-5" />

@@ -3,7 +3,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { ShoppingCart, ArrowRight, Phone, Mail, MapPin, User, MessageSquare, CheckCircle } from 'lucide-react'
+import { ShoppingCart, ArrowRight, Phone, Mail, MapPin, User, CheckCircle, MessageSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -40,35 +40,13 @@ export default function CheckoutPage() {
   }
 
   const generateWhatsAppMessage = () => {
-    const itemsList = items
-      .map((item) => `• ${item.name} x${item.quantity} - $${(item.price * item.quantity).toFixed(2)}`)
-      .join('\n')
-
-    const message = `
-🛒 *NEW ORDER - LUX COFFEE*
-
-👤 *Customer Information*
-• Name: ${formData.fullName}
-• Phone: ${formData.phoneNumber}
-• Email: ${formData.email}
-• Address: ${formData.address}
-
-📦 *Order Details*
-${itemsList}
-
-💰 *Order Summary*
-• Subtotal: $${totalPrice.toFixed(2)}
-• Shipping: Free
-• Tax: $${(totalPrice * 0.1).toFixed(2)}
-• Total: $${(totalPrice * 1.1).toFixed(2)}
-
-📝 *Order Notes*
-${formData.orderNotes || 'None'}
-
-Thank you for your order!
-    `.trim()
-
-    return encodeURIComponent(message)
+    const productsList = items
+      .map(item => `${item.name} x${item.quantity} ($${(item.price * item.quantity).toFixed(2)})`)
+      .join(', ')
+    
+    const total = (totalPrice * 1.1).toFixed(2)
+    
+    return `NEW ORDER - Name: ${formData.fullName}, Address: ${formData.address}, Products: ${productsList}, Total: $${total}`
   }
 
   const handleWhatsAppOrder = () => {
@@ -82,18 +60,21 @@ Thank you for your order!
     }
 
     setIsSubmitting(true)
-    const whatsappNumber = '0721953795'
+
+    // Generate WhatsApp message
     const message = generateWhatsAppMessage()
-    const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${message}`
-
+    const whatsappNumber = '212721953795'
+    const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`
+    
+    // Open WhatsApp
     window.open(whatsappUrl, '_blank')
-
-    toast({
-      title: 'Order Submitted',
-      description: 'Your order has been sent via WhatsApp. We will contact you shortly to confirm.',
-    })
-
+    
+    // Clear cart and redirect to home
     clearCart()
+    setTimeout(() => {
+      window.location.href = '/'
+    }, 1000)
+    
     setIsSubmitting(false)
   }
 
@@ -137,7 +118,7 @@ Thank you for your order!
           >
             <h1 className="text-4xl md:text-5xl font-bold mb-4 text-gradient">Checkout</h1>
             <p className="text-gray-400 text-lg">
-              Complete your order and send it via WhatsApp for quick confirmation
+              Complete your order and pay via WhatsApp
             </p>
           </motion.div>
         </div>
@@ -327,7 +308,7 @@ Thank you for your order!
                       ) : (
                         <>
                           <MessageSquare className="h-5 w-5 mr-2" />
-                          Send Order via WhatsApp
+                          Complete Order via WhatsApp
                           <ArrowRight className="h-5 w-5 ml-2" />
                         </>
                       )}
@@ -341,7 +322,7 @@ Thank you for your order!
                     <div className="flex items-start space-x-3">
                       <CheckCircle className="h-5 w-5 text-gold-500 flex-shrink-0 mt-0.5" />
                       <p className="text-sm text-gray-300">
-                        Your order will be sent via WhatsApp to our team. We will contact you shortly to confirm your order and arrange delivery.
+                        Your order will be sent via WhatsApp. You will receive a confirmation message after placing your order.
                       </p>
                     </div>
                   </div>

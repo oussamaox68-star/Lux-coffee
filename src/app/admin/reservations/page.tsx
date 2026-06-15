@@ -6,24 +6,37 @@ import { ArrowLeft, Calendar, Clock, Users, CheckCircle, Trash2, Search } from '
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { useAdminAuth } from '@/contexts/AdminAuthContext'
 import { useToast } from '@/components/ui/use-toast'
-import { getReservations, updateReservation, deleteReservation, type Reservation } from '@/app/actions/reservations'
+import { getReservations, updateReservation, deleteReservation, type Reservation } from './actions'
 
 export default function AdminReservationsPage() {
-  const { isAuthenticated, logout } = useAdminAuth()
   const router = useRouter()
   const { toast } = useToast()
+  const [isAuthenticated, setIsAuthenticated] = React.useState(false)
   const [reservations, setReservations] = React.useState<Reservation[]>([])
   const [loading, setLoading] = React.useState(true)
   const [searchQuery, setSearchQuery] = React.useState('')
   const [filterDate, setFilterDate] = React.useState('')
 
   React.useEffect(() => {
-    if (!isAuthenticated) {
-      router.push('/admin/login')
-      return
+    const checkAuth = () => {
+      const authCookie = document.cookie.includes('admin_auth=true')
+      setIsAuthenticated(authCookie)
+      if (!authCookie) {
+        router.push('/admin/login')
+        return
+      }
     }
+    checkAuth()
+  }, [router])
+
+  const handleLogout = () => {
+    document.cookie = 'admin_auth=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT'
+    router.push('/admin/login')
+  }
+
+  React.useEffect(() => {
+    if (!isAuthenticated) return
 
     // Fetch reservations from Supabase
     const fetchReservations = async () => {
@@ -34,7 +47,7 @@ export default function AdminReservationsPage() {
     }
 
     fetchReservations()
-  }, [isAuthenticated, router])
+  }, [isAuthenticated])
 
   const handleStatusChange = async (id: string, newStatus: Reservation['status']) => {
     const updated = await updateReservation(id, { status: newStatus })
@@ -116,7 +129,7 @@ export default function AdminReservationsPage() {
               <h1 className="text-2xl font-bold text-gradient">Reservations Management</h1>
             </div>
             <div className="flex items-center space-x-4">
-              <Button variant="outline" size="sm" onClick={logout}>
+              <Button variant="outline" size="sm" onClick={handleLogout}>
                 Logout
               </Button>
             </div>

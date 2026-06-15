@@ -7,15 +7,15 @@ import { Plus, Pencil, Trash2, Search, ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { useAdminAuth } from '@/contexts/AdminAuthContext'
 import { useToast } from '@/components/ui/use-toast'
-import { getProducts, createProduct, updateProduct, deleteProduct, type Product } from '@/app/actions/products'
+import { getProducts, createProduct, updateProduct, deleteProduct } from './actions'
+import { type Product } from '@/types/product'
 
 
 export default function AdminProductsPage() {
-  const { isAuthenticated, logout } = useAdminAuth()
   const router = useRouter()
   const { toast } = useToast()
+  const [isAuthenticated, setIsAuthenticated] = React.useState(false)
   const [products, setProducts] = React.useState<Product[]>([])
   const [loading, setLoading] = React.useState(true)
   const [searchQuery, setSearchQuery] = React.useState('')
@@ -24,11 +24,25 @@ export default function AdminProductsPage() {
   const [selectedProduct, setSelectedProduct] = React.useState<Product | null>(null)
 
   React.useEffect(() => {
-    if (!isAuthenticated) {
-      router.push('/admin/login')
-      return
+    const checkAuth = () => {
+      const authCookie = document.cookie.includes('admin_auth=true')
+      setIsAuthenticated(authCookie)
+      if (!authCookie) {
+        router.push('/admin/login')
+        return
+      }
     }
+    checkAuth()
+  }, [router])
 
+  const handleLogout = () => {
+    document.cookie = 'admin_auth=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT'
+    router.push('/admin/login')
+  }
+
+  React.useEffect(() => {
+    if (!isAuthenticated) return
+    
     // Fetch products from Supabase
     const fetchProducts = async () => {
       setLoading(true)
@@ -38,12 +52,15 @@ export default function AdminProductsPage() {
     }
 
     fetchProducts()
-  }, [isAuthenticated, router])
+  }, [isAuthenticated])
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: number) => {
+    console.log('handleDelete called with ID:', id)
     if (!confirm('Are you sure you want to delete this product?')) return
 
+    console.log('Calling deleteProduct with ID:', id)
     const success = await deleteProduct(id)
+    console.log('deleteProduct result:', success)
     if (success) {
       setProducts(products.filter(p => p.id !== id))
       toast({
@@ -98,7 +115,7 @@ export default function AdminProductsPage() {
                 <Plus className="h-4 w-4 mr-2" />
                 Add Product
               </Button>
-              <Button variant="outline" size="sm" onClick={logout}>
+              <Button variant="outline" size="sm" onClick={handleLogout}>
                 Logout
               </Button>
             </div>
@@ -152,9 +169,9 @@ export default function AdminProductsPage() {
                       <tr key={product.id} className="border-t border-gold-500/10 hover:bg-gold-500/5">
                         <td className="py-3 px-4">
                           <div className="relative h-12 w-12 rounded overflow-hidden">
-                            {product.image ? (
+                            {product.image_url ? (
                               <Image
-                                src={product.image}
+                                src={product.image_url}
                                 alt={product.name}
                                 fill
                                 className="object-cover"
@@ -241,7 +258,7 @@ function ProductModal({
     name: product?.name || '',
     description: product?.description || '',
     price: product?.price || 0,
-    image: product?.image || '',
+    image: product?.image_url || '',
     category: product?.category || '',
   })
   const [loading, setLoading] = React.useState(false)
@@ -251,17 +268,26 @@ function ProductModal({
     e.preventDefault()
     setLoading(true)
 
+    console.log('=== handleSubmit called ===')
+    console.log('Product exists:', !!product)
+    console.log('Product ID:', product?.id)
+
     try {
       let success = false
       if (product) {
-        // Update existing product using FormData
-        const formDataObj = new FormData()
-        formDataObj.append('name', formData.name)
-        formDataObj.append('price', formData.price.toString())
-        formDataObj.append('description', formData.description || '')
-        formDataObj.append('category', formData.category || '')
+        console.log('=== UPDATING EXISTING PRODUCT ===')
+        // Update existing product using plain object
+        const productData = {
+          name: formData.name,
+          price: formData.price,
+          description: formData.description || '',
+          category: formData.category || '',
+          image_url: formData.image || '',
+        }
         
-        const result = await updateProduct(parseInt(product.id), formDataObj)
+        console.log('Sending updateProduct data:', productData)
+        const result = await updateProduct(product.id, productData)
+        console.log('updateProduct result:', result)
         success = result.success ?? false
         if (success) {
           toast({
@@ -276,20 +302,29 @@ function ProductModal({
           })
         }
       } else {
+        console.log('=== CREATING NEW PRODUCT ===')
         // Add new product
         const productData = {
           name: formData.name,
-          description: formData.description || null,
           price: formData.price,
-          image: formData.image || null,
-          category: formData.category || null,
+          description: formData.description || '',
+          category: formData.category || '',
+          image_url: formData.image || '',
         }
-        const created = await createProduct(productData)
-        success = !!created
+        console.log('Sending createProduct data:', productData)
+        const result = await createProduct(productData)
+        console.log('createProduct result:', result)
+        success = result.success ?? false
         if (success) {
           toast({
             title: 'Success',
             description: 'Product added successfully',
+          })
+        } else if (result.error) {
+          toast({
+            title: 'Error',
+            description: result.error,
+            variant: 'destructive',
           })
         }
       }

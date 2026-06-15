@@ -7,7 +7,7 @@ export interface Product {
   name: string
   description: string | null
   price: number
-  image: string | null
+  image_url: string | null
   category: string | null
   created_at: string
   rating?: number

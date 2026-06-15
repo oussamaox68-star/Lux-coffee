@@ -133,9 +133,9 @@ export default function HomePage() {
                 <motion.div key={product.id} variants={fadeInUp}>
                   <Card className="overflow-hidden border-gold-500/20 bg-luxury-dark">
                     <div className="relative h-64 bg-luxury-charcoal flex items-center justify-center">
-                      {product.image ? (
+                      {product.image_url ? (
                         <Image
-                          src={product.image}
+                          src={product.image_url}
                           alt={product.name}
                           width={400}
                           height={300}

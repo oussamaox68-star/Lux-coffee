@@ -5,13 +5,13 @@ export function middleware(request: NextRequest) {
 
   // Check if the request is for an admin route (except login)
   if (pathname.startsWith('/admin') && pathname !== '/admin/login') {
-    // Check for admin authentication in localStorage (client-side)
-    // Since middleware runs on the server, we can't directly check localStorage
-    // We'll rely on client-side checks in the components
-    // This middleware can be enhanced with cookies or JWT tokens in production
+    // Check for admin authentication cookie
+    const adminAuth = request.cookies.get('admin_auth')
     
-    // For now, allow the request to proceed - authentication is handled client-side
-    return NextResponse.next()
+    if (!adminAuth || adminAuth.value !== 'true') {
+      // Redirect to login if not authenticated
+      return NextResponse.redirect(new URL('/admin/login', request.url))
+    }
   }
 
   return NextResponse.next()

@@ -126,9 +126,9 @@ export default function MenuPage() {
                   >
                     <Card className="overflow-hidden border-gold-500/20 bg-luxury-charcoal hover:border-gold-500/50 transition-all duration-300 hover:shadow-gold group">
                       <div className="relative h-48 overflow-hidden">
-                        {product.image ? (
+                        {product.image_url ? (
                           <Image
-                            src={product.image}
+                            src={product.image_url}
                             alt={product.name}
                             width={600}
                             height={400}
@@ -169,7 +169,7 @@ export default function MenuPage() {
                             )}
                           </div>
                           <Button variant="outline" size="sm" asChild>
-                            <Link href={`/products/${product.id}`}>View</Link>
+                            <Link href={`/product/${product.id}`}>View</Link>
                           </Button>
                         </div>
                       </CardContent>
